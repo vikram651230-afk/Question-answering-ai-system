@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+.pytest_cache/
+checkpoints/
+models/distilbert_squad_model/
+*.zip

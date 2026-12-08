@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question Answering AI System · Extractive question answering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>
+      <span>Question Answering AI System</span>
+    </div>
+    <div class="topbar-right">
+      <span id="model-chip" class="chip" data-state="loading">Connecting…</span>
+      <button type="button" class="link-btn" id="how-btn">How it works</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel passage-panel" aria-labelledby="passage-h">
+      <div class="panel-head">
+        <h2 id="passage-h">Passages</h2>
+        <label class="sample-pick">
+          <span class="sr-only">Load an example</span>
+          <select id="sample-select">
+            <option value="">Load an example…</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="tabs" role="tablist" id="tabs" aria-label="Passages"></div>
+
+      <div class="passage-body">
+        <textarea id="passage-input" spellcheck="false"
+          placeholder="Paste the text you want to search. Add more passages with the + tab."></textarea>
+        <div id="reading-view" class="reading" hidden tabindex="0"></div>
+      </div>
+
+      <div class="panel-foot">
+        <span id="char-count" class="muted">0 characters</span>
+        <span class="foot-actions">
+          <button type="button" class="ghost" id="edit-btn" hidden>Edit passage</button>
+          <button type="button" class="ghost" id="remove-btn" hidden>Remove passage</button>
+        </span>
+      </div>
+    </section>
+
+    <section class="panel ask-panel" aria-labelledby="ask-h">
+      <h2 id="ask-h" class="sr-only">Ask a question</h2>
+      <form id="ask-form" autocomplete="off">
+        <label for="question" class="field-label">Your question</label>
+        <input id="question" type="text" maxlength="500" placeholder="Who created Python?" required>
+        <div class="ask-row">
+          <div class="stepper" role="group" aria-label="Number of answers">
+            <button type="button" id="k-minus" aria-label="Fewer answers">−</button>
+            <output id="k-value" aria-live="polite">3</output>
+            <button type="button" id="k-plus" aria-label="More answers">+</button>
+            <span class="stepper-label">answers</span>
+          </div>
+          <button type="submit" class="primary" id="ask-btn">Find answers</button>
+        </div>
+      </form>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <ol id="results" class="results" aria-label="Ranked answers"></ol>
+
+      <div id="empty" class="empty">
+        <p class="empty-title">No answers yet</p>
+        <p>Paste a passage, type a question and choose how many candidate answers you want. Each answer is highlighted in the passage and ranked by confidence.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="how-dialog" aria-labelledby="how-h">
+    <form method="dialog" class="dialog-head">
+      <h2 id="how-h">How an answer is found</h2>
+      <button class="ghost" aria-label="Close">Close</button>
+    </form>
+    <ol class="pipeline">
+      <li><strong>Tokenise.</strong> The question and passage go through the same DistilBERT tokenizer. Long passages are cut into overlapping 384-token windows with a 128-token overlap.</li>
+      <li><strong>Encode.</strong> The fine-tuned DistilBERT model reads each window and produces a contextual embedding for every token.</li>
+      <li><strong>Score spans.</strong> A QA head gives each token a start score and an end score. Only passage tokens can be part of an answer.</li>
+      <li><strong>Rank.</strong> The best start/end pairs from every window and passage become candidate spans. Duplicates and overlaps are dropped, and the rest are ranked by combined score.</li>
+      <li><strong>Return.</strong> Token positions map back to characters, so answers keep the passage's original casing and can be highlighted in place. Confidence is each span's share of probability among the candidates.</li>
+    </ol>
+    <p class="muted dialog-note">The model was fine-tuned on SQuAD v1.1, so it always returns its best span, even if the passage doesn't really answer the question. Low confidence is the signal to check.</p>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
